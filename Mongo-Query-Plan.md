@@ -1,24 +1,33 @@
-#### https://docs.mongodb.com/manual/reference/explain-results/
-#### https://docs.mongodb.com/manual/core/query-plans/
+- https://docs.mongodb.com/manual/reference/explain-results/
+- https://docs.mongodb.com/manual/core/query-plans/
+- [대용량 데이터 처리를 위한 Real MongoDB](http://book.naver.com/bookdb/book_detail.nhn?bid=13240609)
+- https://www.slideshare.net/mongodb/mongodb-world-2016-deciphering-explain-output
+
+에서 ~~많이~~ 참조, 인용하였습니다.
 
 ## 요약
+..
  1. db.collection.explan()
  2. Stage
 
-## mongoDB에서 실행계획이란..
-하나의 컬렉션은 최소 1개 이상의 인덱스를 가질 수 있습니다.
-(Secondary Index 지원)
+## 개요
+![msssql execution plan](http://blogs.lessthandot.com/wp-content/uploads/2015/03/VSActualExecPlan.png)
 
+Secondary Index 지원하는 MongoDB에서 하나의 Collection은 최소 1개 이상의 인덱스를 가질 수 있습니다. 
+
+따라서,
 1. 컬렉션이 여러개의 인덱스를 가지고 있을 때 
  - Query를 실행할 때 **어떤 인덱스를 사용하는 것이 최적**인지 확인하고 
  - **사용할 인덱스를 선별**하는 작업이 필요합니다.
 2. sorting이나 grouping작업에 index를 이용할 것인지 결정합니다.
 3. Query 처리 절차를 수립하는 과정에 필요합니다.
 
-당연히 MongoDb도 같은 패턴의 쿼리는 같은 실행계획을 재활용할 수 있도록 실행 계획을 cache하는 기능이 있습니다.
+그리고,
+
+~~당연히~~ MongoDb도 동일 패턴의 쿼리는 같은 실행계획을 재활용할 수 있도록 cache합니다.
 
 ## 쿼리의 처리 과정
-- 몽고 DB는 실행계획을 확인하기 위한 메소드를 제공합니다.
+몽고 DB는 실행계획을 확인하기 위한 메소드를 제공합니다.
 ~~~
  db.collection.explain()
 ~~~
@@ -32,7 +41,9 @@
   - SHARD_MERGE for merging results from shards
 
  - 실행 계획은 Tree 구조의 Stage로 구성됩니다.
-(image)
+
+![](https://image.slidesharecdn.com/indexingandperformancetuning-151020101932-lva1-app6891/95/indexing-and-performance-tuning-22-638.jpg)
+
 
 실행계획 example
  - FETCH -> IXSCAN
@@ -44,6 +55,8 @@
  - FETCH -> SORT_MERGE -> IXSCAN, IXSCAN
    - 인덱스 인터섹션(2개의 서로 다른 인덱스에 대해서 레인지 스캔을 실행한 다음 결과를 병합)으로 
 레인지 스캔을 실행한 다음 컬렉션 데이터 파일에서 document를 읽음
+
+![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-22-638.jpg?cb=1468008964)
 
 이외에도 여러 stage가 있다.
 
@@ -58,15 +71,17 @@
 - 실행 계획의 트리는 최상의 스테이지를 root 스테이지라고 한다.
 - 쿼리 실행이 시작 되면 root 스테이지는 자기 자신의 자식 스테이지를 호출한다.
 - 각 스테이지를 호출하는 api의 이름이 work() 이다.(실행계획에서는 "works"라는 단어로 표현한다.)
-- 결국 몽고DB의 쿼리는 그림 9-2와 같이 각 스테이지들이 자신의 자식 스테이지의 work()함수를 호출하면서 쿼리를 처리한다.
+- 결국 몽고DB의 쿼리는 각 스테이지들이 자신의 자식 스테이지의 work()함수를 호출하면서 쿼리를 처리한다.
 
-각 스테이지의 work() 함수 호출은 대표적으로 3종류의 값을 return한다.
+각 스테이지의 work() 함수 호출은 3종류의 값을 return한다.
  - ADVANCE : 스테이지의 처리 결과. 한건의 document or ID(primary Key) 값
  - NEED_TIME : 스테이지의 처리는 완료 됐지만, 결과 도큐먼트나 ID가 반환되지 않음. 주로 Blocking Stage일 경우 발생함. 대표적인 경우는 인덱스를 사용하지 못하는 정렬이나 그룹핑 스테이지가 있다. 또는 인덱스를 사용하지 못하는 필터링 스테이지에서도 발생한다. (인덱스를 이용해서 document 한건을 읽었는데, 다른 인덱스를 사용하지 못해 버려지는 경우이다.)
  - IS_EOF : 스테이지의 처리는 완료됐으며, 더이상 읽을 document나 Id or Pk값이 없음
 
 - 상위 스테이지에서 하위 스테이지의 work() 함수를 호출하는 것은 하나의 단위 작업이다
 - work() 함수의 호출은 주로 도큐먼트 단위로 호출이 이뤄진다.
+
+![](https://image.slidesharecdn.com/indexingandperformancetuning-151020101932-lva1-app6891/95/indexing-and-performance-tuning-27-638.jpg)
 
 ~~~
 mongo> db.users.find({name:"0000"}).sort({score:1}).explain("excutionStats")
