@@ -3,7 +3,7 @@
 - [대용량 데이터 처리를 위한 Real MongoDB](http://book.naver.com/bookdb/book_detail.nhn?bid=13240609)
 - https://www.slideshare.net/mongodb/mongodb-world-2016-deciphering-explain-output
 
-에서 ~~많이~~ 참조, 인용하였습니다.
+에서 ~~많이~~ 발췌 및 참조하였습니다.
 
 ## 요약
 ..
@@ -67,7 +67,9 @@ Secondary Index 지원하는 MongoDB에서 하나의 Collection은 최소 1개 �
 * 따라서 실행 계획상에 가장 마지막 스테이지인 Leaf Stages는 주의 깊게 살펴봐야 한다.
 
 
-### (그림 9-2)
+### Execution Stats
+![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-59-1024.jpg)
+
 - 실행 계획의 트리는 최상의 스테이지를 root 스테이지라고 한다.
 - 쿼리 실행이 시작 되면 root 스테이지는 자기 자신의 자식 스테이지를 호출한다.
 - 각 스테이지를 호출하는 api의 이름이 work() 이다.(실행계획에서는 "works"라는 단어로 표현한다.)
@@ -147,6 +149,12 @@ db.users.find({user_id:100} ,{_id:1, age:1}).sort({age:1})
 3.2. 통과 시, 바로 쿼리 실행단계로 넘어감. 
 3.3 실패하게 되면, 캐시된 계획이 없을 때와 동일하게 흘러감
 ~~~
+
+![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-59-638.jpg)
+
+![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-60-638.jpg)
+
+![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-61-638.jpg)
 
 - 컬렉션이 삭제되거나 해당 컬렉션의 인덱스가 추가 생성/삭제되는 경우
   - 해당 컬렉션의 캐시된 실행계획은 모두 삭제
