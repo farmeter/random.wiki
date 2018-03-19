@@ -6,13 +6,6 @@
  db.collection.insertMany()
 ~~~
 
-(https://docs.mongodb.com/manual/_images/crud-annotated-mongodb-insertOne.bakedsvg.svg)
-~~~
- db.users.insertOne(
-  {
-    name:"sue",
-    age: 26,
-    status: "pending"
-  }
-)
-~~~ 
+![link](https://docs.mongodb.com/manual/_images/crud-annotated-mongodb-insertOne.bakedsvg.svg)
+
+## Read Operations
