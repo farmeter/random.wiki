@@ -68,7 +68,7 @@ Secondary Index 지원하는 MongoDB에서 하나의 Collection은 최소 1개 �
 
 
 ### Execution Stats
-![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-59-1024.jpg)
+![](https://image.slidesharecdn.com/200-250charlieswansondecipheringexplainoutput-160708201223/95/mongodb-world-2016-deciphering-explain-output-59-638.jpg)
 
 - 실행 계획의 트리는 최상의 스테이지를 root 스테이지라고 한다.
 - 쿼리 실행이 시작 되면 root 스테이지는 자기 자신의 자식 스테이지를 호출한다.
@@ -132,7 +132,8 @@ db.users.find({user_id:100} ,{_id:1, age:1}).sort({age:1})
 : 조회하는 필드가 다르거나, 정렬 or 검색 조건에 사용된 필드가 다르면 다른 Query Shape
 
 ~~~
-![](https://docs.mongodb.com/manual/_images/query-planner-diagram.bakedsvg.svg)
+
+<img width=500 src="https://docs.mongodb.com/manual/_images/query-planner-diagram.bakedsvg.svg">
 
 ~~~
 1. 쿼리가 요청되면 Optimizer는 plan cache 에서 같은 패턴의 쿼리가 이미 캐시되어 있는지 확인
