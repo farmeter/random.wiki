@@ -2,6 +2,7 @@
 
 ## Create Operations
 - 새로운 document를 생성하는 Create Operations 예제는 다음과 같습니다.
+- limit cursor를 사용할 수 있습니다.
 ~~~
  db.collection.insertOne()
  db.collection.insertMany()
