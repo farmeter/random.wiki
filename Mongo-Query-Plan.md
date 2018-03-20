@@ -182,8 +182,54 @@ https://docs.mongodb.com/manual/reference/command/collStats/
 - 쿼리 처리는 각 스테이지를 통해서 이뤄진다.
 - 각 부모 스테이지는 자식 스테이지의 work() 함수를 호출하면서 처리된다
 - MongoDB 서버는 works 상태 값과 advance 상태 값의 비율을 이용해서 최적의 실행 계획을 수립한다.
+- 실행 계획에서 사용할 수 있는 최대 works 횟수를 결정하고, maxResult의 건수만큼 document를 먼저
+반환(=advance 수) 하는 실행계획을 최적 실행 계획으로 판단한다.
 
-12
+- ...MaxResults는 최적의 실행 계획을 선택할 때 얼마나 많은 document가 반환될 때까지 실행할 것인지 결정하는 옵션.
+- 여러개의 예비 실행 계획 중에서 101건을 먼저 반환하는 실행 계획을 최적의 실행 계획으로 선택한다.
+- 기본 값은 101. 매 쿼리마다 실행계획의 재평가가 부담된다면? (서비스의 형태에 따라)
+~~~
+db.runCommane({setParameter:1, internalQueryPlanEvaluationMaxResult:51})
+~~~
+
+-  ..EnableIndexIntersection : 하나의 인덱스로 최적화가 어려운 경우에 2개 이상의 인덱스를 이용해서 쿼리를 실행
+- 성능 별로에요.ㅠ
+
+- 가능하면 기본값을 그대로 유지하라.
+
+### 플랜 캐시
+- 플랜 캐시가 삭제되는 경우는 아래와 같습니다.
+   - 컬렉션의 인덱스가 생성되거나 삭제
+   - 컬렉션의 reindex() 명령어
+   - MongoDB 재시작
+
+- Write Operation이 일정 이상 실행되면 데이터 분포도가 변경되어서, 실행 계획을 다시 평가할 필요가 있습니다.
+(3.0 이전 버전에서는 1,000번 이상 쓰기가 실행되면 실행 계획을 초기화 하였음)
+- 따라서, 매번 쿼리가 플랜 캐시의 실행 계획을 평가해서(pass or not pass), 성능이 나쁜 경우는 실행 계획을 다시 수집합니다.
+- 실행 계획의 재 평가는 ..MaxResult 옵션에 정의한 수만큼 가져오는지를 기준으로 합니다.
+
+- MongoDB 3.6버전의 플랜캐시는 최대 5천개의 실행 계획을 저장할 수 있습니다.
+~~~
+db.runCommand({setParameter:1, internalQueryCacheSize:6000})
+~~~
+
+- 플랜 캐시의 내용은 PlanChace객체의 lisQueryShape() 명령을 이용해서 확인할 수 있습니다.
+- 실행 계획이 단 하나밖에 없는 경우(e.g. index가 단 하나) 플랜 캐시에 저장하지 않습니다. 
+~~~
+db.users.getPlanCache().listQueryShapes()
+db.users.getPlanCache().getPlansByQuery({name:"Lara"},{},{})
+~~~
+
+### 실행 계획 스테이지
+- MongoDB에서의 실행 계획은 요청된 쿼리에 맞게 Stage가 Tree형태로 구성 되는 것입니다.
+- 따라서, 쿼리의 성능을 가늠하기 위해서는 각 스테이지가 어떤 역할을 수행하는지 알아야 합니다.
+   - COLLSCAN : 컬렉션 Full scan stage. 주어진 collection으로부터 데이터를 읽어서 출력만 할뿐
+   - IXSCAN : 컬렉션의 인덱스를 이용한 Index Range Scan
+
+
+16장
+
+
 
 
 
