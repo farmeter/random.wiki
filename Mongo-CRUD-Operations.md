@@ -1,4 +1,4 @@
-#### https://docs.mongodb.com/manual/crud/ 에 더 상세한 정보가 있습니다.
+#### https://docs.mongodb.com/manual/crud/ 에서 발췌하였습니다.
 
 ## Create Operations
 - 새로운 document를 생성하는 Create Operations 예제는 다음과 같습니다.
