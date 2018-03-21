@@ -10,29 +10,30 @@
  1. db.collection.explan()
  2. Stage
 
-## 개요
+## 실행계획?
 ![msssql execution plan](http://blogs.lessthandot.com/wp-content/uploads/2015/03/VSActualExecPlan.png)
 
-Secondary Index 지원하는 MongoDB에서 하나의 Collection은 최소 1개 이상의 인덱스를 가질 수 있습니다. 
+# MongodB
+MongoDB에서는 Secondary Index를 지원합니다. 따라서 하나의 Collection은 최소 1개 이상의 인덱스를 가질 수 있습니다. 
 
-따라서,
-1. 컬렉션이 여러개의 인덱스를 가지고 있을 때 
- - Query를 실행할 때 **어떤 인덱스를 사용하는 것이 최적**인지 확인하고 
- - **사용할 인덱스를 선별**하는 작업이 필요합니다.
-2. sorting이나 grouping작업에 index를 이용할 것인지 결정합니다.
-3. Query 처리 절차를 수립하는 과정에 필요합니다.
+컬렉션이 여러개의 인덱스를 가지고 있을 때 
+
+1. Query를 실행 시, **어떤 인덱스를 사용하는 것이 최적**인지 확인하고 
+2. **사용할 인덱스를 선별**하는 작업이 필요합니다.
+3. 또한 sorting이나 grouping작업에 index를 이용할 것인지 결정합니다.
+4. 최종적으로 Query 처리 절차를 수립하는 과정이 필요합니다.
 
 그리고,
 
 ~~당연히~~ MongoDb도 동일 패턴의 쿼리는 같은 실행계획을 재활용할 수 있도록 cache합니다.
 
 ## 쿼리의 처리 과정
-몽고 DB는 실행계획을 확인하기 위한 메소드를 제공합니다.
+MongoDB는 실행계획을 확인하기 위해 explain 메소드를 제공합니다.
 ~~~
  db.collection.explain()
 ~~~
-- **explain** command는 query plan과 execution statistics를 제공합니다.
-- The explain results present the query plans as a tree of stages. Each stage passes its results (i.e. documents or index keys) to the parent node. The leaf nodes access the collection or the indices. The internal nodes manipulate the documents or the index keys that result from the child nodes. The root node is the final stage from which MongoDB derives the result set.
+- **explain** command는 query plan과 execution statistics를 제공합니다.(상세 내용은 뒤에)
+- The explain results present the query plans as a **tree of stages**. Each stage passes its results (i.e. documents or index keys) to the parent node. (like method call stack) The leaf nodes access the collection or the indices. The internal nodes manipulate the documents or the index keys that result from the child nodes. The root node is the final stage from which MongoDB derives the result set.
 
 - Stages are descriptive of the operation; e.g.
   - COLLSCAN for a collection scan
