@@ -3,8 +3,6 @@
 - [대용량 데이터 처리를 위한 Real MongoDB](http://book.naver.com/bookdb/book_detail.nhn?bid=13240609)
 - https://www.slideshare.net/mongodb/mongodb-world-2016-deciphering-explain-output
 
-에서 ~~많이~~ 발췌 및 참조하였습니다.
-
 ## 요약
 ..
  1. db.collection.explan()
@@ -228,10 +226,8 @@ db.users.getPlanCache().getPlansByQuery({name:"Lara"},{},{})
    - IXSCAN : 컬렉션의 인덱스를 이용한 Index Range Scan
 
 
-16장
 
-
-
+[Mongo-Query-Plan(2)](/Mongo-Query-Plan(2))
 
 
   
