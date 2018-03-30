@@ -1,39 +1,40 @@
 ### 실행 계획 스테이지
 - MongoDB에서의 실행 계획은 요청된 쿼리에 맞게 Stage가 Tree형태로 구성 되는 것입니다.
 - 따라서, 쿼리의 성능을 가늠하기 위해서는 각 스테이지가 어떤 역할을 수행하는지 알아야 합니다.
-> - COLLSCAN : 컬렉션 Full scan stage. 주어진 collection으로부터 데이터를 읽어서 출력만 합니다.
-> - IXSCAN : 컬렉션의 인덱스를 이용한 Index Range Scan 입니다. COLLCAN과 더불어 Leaf Stage라고 불립니다.
-> - GROUP : 그룹핑 필드별로 전체 결과를 모아서 한 번에 부모 스테이지로 넘겨줍니다. db.collection.group()명령 등
-> - SORT : 인덱스를 이용하지 못하는 정렬 처리의 경우에 쿼리 실행 시점에 정렬을 수행하는 스테이지 입니다.
-> - QUEUED_DATA : 컬렉션 없이 자체적으로 임시 데이터를 만드는 스테이지
-> - FETCH : IXSCNA으로 읽은 인덱스 키와 RecordId를 이용해서 document를 읽는 스테이지입니다. 
+
+  - COLLSCAN : 컬렉션 Full scan stage. 주어진 collection으로부터 데이터를 읽어서 출력만 합니다.
+  - IXSCAN : 컬렉션의 인덱스를 이용한 Index Range Scan 입니다. COLLCAN과 더불어 Leaf Stage라고 불립니다.
+  - GROUP : 그룹핑 필드별로 전체 결과를 모아서 한 번에 부모 스테이지로 넘겨줍니다. db.collection.group()명령 등
+  - SORT : 인덱스를 이용하지 못하는 정렬 처리의 경우에 쿼리 실행 시점에 정렬을 수행하는 스테이지 입니다.
+  - QUEUED_DATA : 컬렉션 없이 자체적으로 임시 데이터를 만드는 스테이지
+  - FETCH : IXSCNA으로 읽은 인덱스 키와 RecordId를 이용해서 document를 읽는 스테이지입니다. 
 실제 컬렉션의 데이터를 읽어 Document를 출력으로 반환합니다.
-> - AND_SORTED : 인덱스 인터섹션 실행 계획에서 사용합니다. 각 인덱스를 통해서 읽은 Document의 교집합을 찾는 Stage입니다. 각 Index를 통해 읽은 결과가 RecordId로 정렬된 경우에만 이 스테이지를 사용할 수 있습니다.
-> ```json
-> e.g.
-> 
-> "{name:1}"과 "{user:1}" 인덱스를 가진 컬렉션에서 
-> find({"name":"matt", "userid":100})를 Index Intersection 실행계획으로 처리할 때
-> { "name":1} 인덱스를 이용해서 찾은 결과가 RecordId로 정렬되어 있으며
-> { "userid":1} 인덱스를 찾은 결과도 RecordId로 정렬되어 있습니다.
->
-> 따라서, AND_SORTED를 사용할 수 있습니다.
->
->   만약, {"name":1, "birthdate":1} 인덱스를 사용하게 된다면 이 결과는 RecordId로 정렬되어 있지 않은 결과를 반환합니다
->   AND_SORTED를 사용할 수 없습니다.
-> ```
+  - AND_SORTED : 인덱스 인터섹션 실행 계획에서 사용합니다. 각 인덱스를 통해서 읽은 Document의 교집합을 찾는 Stage입니다. 각 Index를 통해 읽은 결과가 RecordId로 정렬된 경우에만 이 스테이지를 사용할 수 있습니다.
 
-> - COUNT : 자식 스테이지에서 반환한 document의 건수를 누적하는 스테이지 입니다. 실행 계획 상 최상위 스테이지에 존재합니다.
-> - SORT_MERGE : 두개 이상의 자식 스테이지에서 반환된 결과 집합을 병합하는 스테이지 입니다.
-> ```mongodb
-> e.g.
-> 
-> {"name":1,"userid":1}와 {"birthdate":1, "userid":1} 인덱스를 가진 컬렉션이 있습니다.
-> db.user.find({$or:[{"name":"matt"}, {"birthdate":"2018-01-01"} ]})와 인덱스 조건이 or로 연결되면
-> SORT_MERGE 스테이지에서 name 필드의 조건과, birthdate 필드 조건에서 중복을 제거하고 병합 작업을 최적화 합니다.
-> 두 결과 집합이 userid 필드로 정렬되어 있기 때문에, 추가 정렬과정 없이 중복을 제거할 수 있습니다?
-> ```
+  > e.g.
+  > 
+  > "{name:1}"과 "{user:1}" 인덱스를 가진 컬렉션에서 
+  > find({"name":"matt", "userid":100})를 Index Intersection 실행계획으로 처리할 때
+  > { "name":1} 인덱스를 이용해서 찾은 결과가 RecordId로 정렬되어 있으며
+  > { "userid":1} 인덱스를 찾은 결과도 RecordId로 정렬되어 있습니다.
+  >
+  > 따라서, AND_SORTED를 사용할 수 있습니다.
+  >
+  >   만약, {"name":1, "birthdate":1} 인덱스를 사용하게 된다면 이 결과는 RecordId로 정렬되어 있지 않은 결과를 반환합니다
+  >   AND_SORTED를 사용할 수 없습니다.
+  > 
 
+  - COUNT : 자식 스테이지에서 반환한 document의 건수를 누적하는 스테이지 입니다. 실행 계획 상 최상위 스테이지에 존재합니다.
+  - SORT_MERGE : 두개 이상의 자식 스테이지에서 반환된 결과 집합을 병합하는 스테이지 입니다.
+
+
+  > e.g.
+  > 
+  > {"name":1,"userid":1}와 {"birthdate":1, "userid":1} 인덱스를 가진 컬렉션이 있습니다.
+  > db.user.find({$or:[{"name":"matt"}, {"birthdate":"2018-01-01"} ]})와 인덱스 조건이 or로 연결되면
+  > SORT_MERGE 스테이지에서 name 필드의 조건과, birthdate 필드 조건에서 중복을 제거하고 병합 작업을 최적화 합니다.
+  > 두 결과 집합이 userid 필드로 정렬되어 있기 때문에, 추가 정렬과정 없이 중복을 제거할 수 있습니다?
+  >
 
 (ENSURE_SORTED Stage 예제)
 - 기본적으로 IXSCAN, COLLSCAN, SORT, GROUP 정도가 성능에 영향을 미칩니다.
@@ -54,7 +55,30 @@
   - 옵티마이저가 어떤 실행 계획들을 검토했는가?
   - 여러 실행 계획 중에서 왜 최적 실행 계획이 선택 됐는가? 
 
+1. QueryPlanner 모드에서는 queryplanner 필드가 최상위에 나타나며, 하위에 winningPlan 필드가 표시된다
 
 
+```
+mongo> db.users.find({name:"6094"}).sort({score:1}).explain("queryPlanner")
+{
+  //queryPlanner
+  "queryPlanner" : { 
+    "winningPlan" : {
+      "stage" : "SORT",
+      "inputStage" : {
+        "stage" : "SORT_KEY_GENERATOR",
+        "inputStage" : {
+          "stage" : "IXSCAN",
+       }
+      }
+     }
+    },
+
+    //rejectedPlans
+    "rejectedPlans" : [...]
+  }
+}
+
+```
 
 
