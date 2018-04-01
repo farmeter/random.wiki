@@ -1,6 +1,6 @@
 ### 실행 계획 스테이지
-- MongoDB에서의 실행 계획은 요청된 쿼리에 맞게 Stage가 Tree형태로 구성 되는 것입니다.
-- 따라서, 쿼리의 성능을 가늠하기 위해서는 각 스테이지가 어떤 역할을 수행하는지 알아야 합니다.
+- MongoDB에서의 실행 계획은 요청된 쿼리에 맞게 Stage가 Tree형태로 구성 된다.
+- 따라서, 쿼리의 성능을 가늠하기 위해서는 각 스테이지가 어떤 역할을 수행하는지 알아야 한다.
 
   - COLLSCAN : 컬렉션 Full scan stage. 주어진 collection으로부터 데이터를 읽어서 출력만 합니다.
   - IXSCAN : 컬렉션의 인덱스를 이용한 Index Range Scan 입니다. COLLCAN과 더불어 Leaf Stage라고 불립니다.
@@ -33,14 +33,14 @@
   > {"name":1,"userid":1}와 {"birthdate":1, "userid":1} 인덱스를 가진 컬렉션이 있습니다.
   > db.user.find({$or:[{"name":"matt"}, {"birthdate":"2018-01-01"} ]})와 인덱스 조건이 or로 연결되면
   > SORT_MERGE 스테이지에서 name 필드의 조건과, birthdate 필드 조건에서 중복을 제거하고 병합 작업을 최적화 합니다.
-  > 두 결과 집합이 userid 필드로 정렬되어 있기 때문에, 추가 정렬과정 없이 중복을 제거할 수 있습니다?
+  > 두 결과 집합이 userid 필드로 정렬되어 있기 때문에, 추가 정렬과정 없이 중복을 제거할 수 있습니다.
   >
 
 (ENSURE_SORTED Stage 예제)
-- 기본적으로 IXSCAN, COLLSCAN, SORT, GROUP 정도가 성능에 영향을 미칩니다.
+- 기본적으로 IXSCAN, COLLSCAN, SORT, GROUP 정도가 성능에 영향을 미친다.
 
 ## 쿼리 실행 계획 해석
-`cursor.explain()` 명령으로 제공하는 3가지 모드가 있습니다.
+`cursor.explain()` 명령으로 제공하는 3가지 모드
 
 - queryPlanner : default모드. 해당 쿼리를 위해 선택된 최적의 실행 계획만 보여줍니다. 가장 단순한 실행 계획 결과.
   - 커리가 의도 했던 인덱스를 제대로 활용 했는가?
@@ -55,8 +55,11 @@
   - 옵티마이저가 어떤 실행 계획들을 검토했는가?
   - 여러 실행 계획 중에서 왜 최적 실행 계획이 선택 됐는가? 
 
-1. QueryPlanner 모드에서는 queryplanner 필드가 최상위에 나타나며, 하위에 winningPlan 필드가 표시된다
-
+1. QueryPlanner 
+  - queryPlanner 모드에서는 queryplanner 필드가 최상위에 나타나며, 하위에 winningPlan 필드가 표시된다
+  - winningPlan 하위에는 트리 형태의 스테이지 구성이 표시된다. 
+  - 어떤 인덱스를 왜 사용하는지, 어떤 정렬을 왜 사용하는지 표시된다.
+  - rejectedPlans 에는 후보 실행 계획이 2개 이상인 경우 버려진 실행 계획 들이 나타난다. 
 
 ```
 mongo> db.users.find({name:"6094"}).sort({score:1}).explain("queryPlanner")
@@ -81,4 +84,62 @@ mongo> db.users.find({name:"6094"}).sort({score:1}).explain("queryPlanner")
 
 ```
 
+2. executionStats
+   - executionStats는 queryPlanner 필드를 포함한다.
+   - executionStages 하위 필드를 가지고 있으며 queryPlaner와 동일한 스테이지들이 표시된다.
+   - 각 스테이지를 처리하기 위한 work() 함수가 몇번 호출 됐는지, 그 응답으로 ADVANCED, NEED_TIME 등이 몇번 반환 됐는지 표시.
+
+```
+mongo> db.users.find(...).explain("executionStats")
+{
+  "queryPlanner: {
+    "winningPlans" : {...},
+    "rejectedPlans" : [...]  
+  },
+  "executionStats" : {
+     "executionStages" : {
+       "stage" : "SORT",
+       "inputStage" : {
+        "stage" : "SORT_KEY_GENERATOR",
+        "inputStage" : {
+          "stage" : "FETCH",
+          "inputStage" : {
+            "stage" : "IXSCAN",
+          }
+        }
+      }
+    }
+  }
+}
+
+```
+
+3. allPlansExecution
+  - queryPlanner, executionStats, allplansExecution 필드가 모두 표시된다.
+  - allPlansExecition 필드 하위에는 각 후보 실행 계획들의 실행 상태 정보가 출력된다.
+  - 여러 실행 계획 중에서 왜 특정 실행 계획이 선정됐는지 확인 가능하다.
+
+'''
+mongo>db.users.find()
+{"_id":ObjectId("..."), "name":"00000", "score":00}
+{"_id":ObjectId("..."), "name":"00000", "score":00}
+{"_id":ObjectId("..."), "name":"00000", "score":00}
+{"_id":ObjectId("..."), "name":"00000", "score":00}
+{"_id":ObjectId("..."), "name":"00000", "score":00}
+
+mongo> db.users.find({name:"0000"}).sort({scrore:1}).explain("queryPlanner")
+{
+  "queryPlanner" : {
+   ...
+  },
+  "winningPlan" : {
+    "stage" : "SORT" ,
+    "sortPattern" : {
+      "score" : 1
+    },
+    "inputStage"
+  }
+}
+
+'''
 
