@@ -12,7 +12,7 @@
 ![msssql execution plan](http://blogs.lessthandot.com/wp-content/uploads/2015/03/VSActualExecPlan.png)
 
 # MongodB
-MongoDB에서는 Secondary Index를 지원합니다. 따라서 하나의 Collection은 최소 1개 이상의 인덱스를 가질 수 있습니다. 
+MongoDB에서는 Secondary Index를 지원.
 
 컬렉션이 여러개의 인덱스를 가지고 있을 때 
 
@@ -21,9 +21,7 @@ MongoDB에서는 Secondary Index를 지원합니다. 따라서 하나의 Collect
 3. 또한 sorting이나 grouping작업에 index를 이용할 것인지 결정합니다.
 4. 최종적으로 Query 처리 절차를 수립하는 과정이 필요합니다.
 
-그리고,
-
-~~당연히~~ MongoDb도 동일 패턴의 쿼리는 같은 실행계획을 재활용할 수 있도록 cache합니다.
+당연히 MongoDb도 동일 패턴의 쿼리는 같은 실행계획을 재활용할 수 있도록 cache합니다.
 
 ## 쿼리의 처리 과정
 MongoDB는 실행계획을 확인하기 위해 explain 메소드를 제공합니다.
@@ -167,7 +165,7 @@ https://docs.mongodb.com/manual/reference/command/collStats/
 - 그나마 있는 전체 Document Count는 효율적인 index를 선택하는데 도움이 되지 않음
 - Rule-Based Optimizer(거의 "기계적"인)
    - 준비된 실행 계획 후보들을 모두(...) 실행 (쿼리의 일부만..)해서 단점을 보완
-   - client로 반환할 도큐먼트를 검색하기 위함이 아니라, 더 나은 실행 게획을 선택하기 위한 선택.
+   - client로 반환할 도큐먼트를 검색하기 위함이 아니라, 더 나은 실행계획을 선택하기 위함.
 
 - Optimizer options(3.6 default)
    - internalQueryPlanEvaluationCollFraction(0.3)
