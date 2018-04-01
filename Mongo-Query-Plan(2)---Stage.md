@@ -264,6 +264,8 @@ mongo> db.users.find({name:"0000"}).sort({scrore:1}).explain("executionStats")
     totalKeysExamined : 4,  //쿼리를 처리하기 위해 인덱스에서 읽은 인덱스 키의 개수
     totalDocsExamined : 4,  //쿼리를 처리하기 위해 컬렉션에서 읽은 도큐먼트 건수
     ..
+    advanced : ADVANCED를 반환한 횟수 (도큐먼트를 반환한 횟수)
+    needTime : NEED_TIME을 반환한 횟수 (현재 스테이지가 도큐먼트를 반환하지 못한 횟수)
   }
 
 
