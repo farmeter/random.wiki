@@ -119,7 +119,8 @@ mongo> db.users.find(...).explain("executionStats")
   - allPlansExecition 필드 하위에는 각 후보 실행 계획들의 실행 상태 정보가 출력된다.
   - 여러 실행 계획 중에서 왜 특정 실행 계획이 선정됐는지 확인 가능하다.
 
-'''
+
+```
 mongo>db.users.find()
 {"_id":ObjectId("..."), "name":"00000", "score":00}
 {"_id":ObjectId("..."), "name":"00000", "score":00}
@@ -137,9 +138,48 @@ mongo> db.users.find({name:"0000"}).sort({scrore:1}).explain("queryPlanner")
     "sortPattern" : {
       "score" : 1
     },
-    "inputStage"
+    "inputStage" : {
+      "stage" : "SORT_KEY_GENERATOR" ,
+      "inputStage" : {      
+        "stage" :"FETCH",
+        "inputStage" : {
+          "stage" : "IXSCAN"
+          "keyPattern" : {
+            "name" : 1
+          },
+          "indexName" : "name_1",
+          "isMultiKey" : false,
+          "multiKeyPaths" : {
+            "name" : []
+          }
+          "isUnique" : false,
+          "isSparse" : false,
+          "isPartial" : false,
+          "indexVersion" : 2,
+          "direction" : "forward",
+          "indexBounds" : {
+            "name" : [
+              "[0000, 0000]"
+            ]
+          }
+          
+        }
+     }
+    }
   }
 }
 
-'''
+//실행계획은 SORT -> SORT_KEY_GENERATOR -> FETCH -> IXSCAN 스테이지가 트리 형태로 구성됨
+//즉, SORT 스테이지는 SORT_KEY_GENERATOR를 포함. SORT스테이지가 부모스테이지, SORT_KEY_GENERATOR는 자식 스테이지
+//호출순서는 부모 -> 자식 실행되는 순서는 자식 -> 부모.
 
+//가장 먼저 실행된 IXSCAN 스테이지
+//결과로 Documnet Id가 반환됨
+
+//읽어온 document에 대해서 SORT_KEY_GENERATOR 가 정렬 키를 생성함
+
+// 마지막 최상의 SORT 스테이지는 정렬 키를 이용해서 정렬을 수행
+// 최종 정렬된 결과를 클라이언트로 반환
+
+
+```
