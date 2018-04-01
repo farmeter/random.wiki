@@ -276,6 +276,95 @@ mongo> db.users.find({name:"0000"}).sort({scrore:1}).explain("executionStats")
 
 ```
 
+(그림9-4)
+
+- work() 함수를 통해 어떤 작업을 얼마나 많이 수행했는지 판단 가능
+- 각 스테이지에의 executionTimeMillsEstimated 필드에 표시된 시간으로 확인 가능
+(각 스테이지의 executionTimeMillsEstimated 값은 자식 포함. 뺼셈을 해라!) 
+
+- 이 그림에서는 SORT 스테이지가 가장 많은 시간을 소모함
+
+### 추가적으로..
+```
+executionStages:{
+  stage : SORT
+  memUsage : 240 //쿼리 처리를 위해 사용한 정렬용 메모리 버퍼 크기
+  memLimit : 33554432 //FIND 쿼리의 정렬을 처리하귀 위해 사용 가능한 max 메모리 버퍼크기, default 32mb
+  inputStages : {
+    stage : SORT_KEY_GENERATOR
+    ...
+    inputStages : {
+      stage : FETCH
+      docsExamined : 4
+      inputStage : 
+        stage : IXSCAN
+        ...
+        keysExamined : 4
+        seeks : 1 //인덱스에서 스캔을 시작할 위치를 찾는 작업을 몇번 수행했는지. B-tree를 root노드부터 리프 노드까지 찾아가는 작업
+    }
+  }
+}
+
+```
+
+#### ...explain("allPlansExecution")
+
+| {score:1, name:1} | {name:1}
+totalKeysExamined | 11 | 4
+totamDocsExamined | 11 | 4
+works | 11 | 11
+advanced | 0 | 4
+needTime | 11 | 6
+isEOF | 0 | 1
+seleted? | 0 | 1
+
+- name:1이 인덱스 키를 단지 4개만 읽고, 컬렉션에서도 4개의 도큐먼트만 읽어 쿼리를 실행
+
+- 옵티마이저는 최적의 실행 꼐획을 선택하기 위해 가능한 모든 실행 계획 후보를 실행(여기서는 예제 2개)
+- 돌아가면서 각 실행 계획의 루트 스테이지에서 work()함수를 균등하게 호출
+   - 특정 실행 계획의 처리가 완료=쿼리완료
+   - 특정 실행 계획이 101건의 도큐먼트를 반환
+- isEOF=1 = 먼저 완료된 실행 계획
+
+- 쿼리가 무겁고 많은 경우. 먼저 101건을 반환한 실행 계획이 최적의 실행 계획
+
+## 따라서 비슷한 모양의 인덱스가 많을 수록 옵티마이저는 더 복잡한 연산
+```
+db.users.createIndex( {name:1} )
+db.users.createIndex( {name:1 ,score:1} )
+db.users.createIndex( {name:1 ,score:1, class:1} )
+db.users.createIndex( {name:1 ,score:1, class:1, created:1} )
+```
+
+### 쿼리 최적화
+- 쿼리가 인덱스를 사용하는가?
+- 도큐먼트 정렬이 인덱스를 사용하는가?
+- 필드 프로젝션이 인덱스를 사용하는가?
+- 인덱스 키 엔트리와 도큐먼트를 얼마나 읽었는가?
+- 인덱스 선택도는 얼마나 좋은가?
+- 어떤 스테이지가 가장 많은 시간을 소모하는가?
+
+### 슬로우 쿼리 로그 분석 및 튜닝
+- 100밀리초가 넘게 걸린 쿼리
+- https://docs.mongodb.com/manual/reference/method/db.setProfilingLevel/
+```
+> db.setProfilingLevel(0)
+> db.setProfilingLevel(1, 100) // default
+> db.setProfilingLevel(2)
+```
+
+### 인덱스 힌트
+```
+mongo> db.users.find({name:"matt"}).sort({score:1}).hint({score:1, name:1})
+mongo> db.users.find({name:"matt"}).sort({score:1}).hint("ix_score_name")
+
+mongo> db.users.find({name:"matt"}).sort({score:1}).hint({$natural:1}) //인덱스 안쓸래요.
+
+```
+- mongo 3.6에서 인덱스 rename기능은 제공하지 않음.
+- 가능하면 인덱스 네임을 쓰자.
+
+
 
 
 
