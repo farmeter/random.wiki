@@ -183,3 +183,111 @@ mongo> db.users.find({name:"0000"}).sort({scrore:1}).explain("queryPlanner")
 
 
 ```
+```
+
+//CASE-1
+ "indexBounds" : {
+  "score" : [
+    "[MinKey, MaxKey]"
+  ],
+  "name" : [
+    "[MinKey, MaxKey]"
+  ]
+ }
+
+//CASE-2
+  "indexBounds" : {
+    "score" : [
+      "name" : [
+        "[MinKey, MaxKey]"
+      ]
+    ]
+  }
+
+//case-1은 score와 name 필드가 모두 Min, Max까지 검색. => 인덱스 풀스캔
+//case-2 score만 범위 검색하기 위한 조건으로 사용
+
+
+
+```
+
+```
+rejectedPlans : [
+  {
+    stage : FETCH
+    filter : {... }
+    inputStage : {
+      stage : IXSCAN
+      keypattern : {
+        score : 1
+        name : 1
+      },
+      indexName : score_1_name_1
+      isMultiKey : false
+      isUnique : false
+      isSparse : false
+      isPartial : false
+      direction : forward
+      indexBounds : {
+        score : [MinKey, MaxKey],
+        name : [MinKey, MaxKey]
+      }
+    }
+  ...
+]
+
+//FETCH -> IXSCAN 두개의 스테이지로 구성
+//IXSCAN에서 scroe, name 으로 구성된 Index를 읽어 id를 반환
+//FETCG에서 실제 도큐먼트의 모든 내용을 읽어 클라이언트로 반환
+
+//score, name 필드로 구성된 인덱스를 정순으로 읽음(direction)
+//옵티마이저가 이미 score필드의 값으로 정렬된 결과로 판단 => 별도의 SORT 스테이지 없음
+
+```
+- 위의 예제에서 최적으로 선택된 실행계획과 버려진 실행 계획의 차이는
+- 인덱스를 조금 많이 읽더라도 정렬을 피하는 실행계획 vs 인덱스를 조금 덜 읽는 실행 계획
+
+- 이유는? 정확히 몰라요..
+- 단지 인덱스 전체를 모두 스캔하는 것은 너무 많은 도큐먼트를 가져와야 한다고 판단했을 것.
+
+- 조금더 살펴보자
+
+```
+mongo> db.users.find({name:"0000"}).sort({scrore:1}).explain("executionStats")
+{
+  queryPlanner : ...
+  rejectedPlans : ...
+  executionStats : {
+    executionSuccess : true
+    nReturned : 4,  //실제 클라이언트로 반환된 도큐먼트 건수
+    executiontilemillis: 0, //전체 쿼리 실행 시간
+    totalKeysExamined : 4,  //쿼리를 처리하기 위해 인덱스에서 읽은 인덱스 키의 개수
+    totalDocsExamined : 4,  //쿼리를 처리하기 위해 컬렉션에서 읽은 도큐먼트 건수
+    ..
+  }
+
+
+  
+
+}
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
